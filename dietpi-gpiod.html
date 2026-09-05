@@ -1,0 +1,123 @@
+<script type="text/javascript">
+(function() {
+    const gpioPins = [
+        [3,2], [5,3], [7,4], [8,14], [10,15], [11,17], [12,18], [13,27],
+        [15,22], [16,23], [18,24], [19,10], [21,9], [22,25], [23,11], [24,8],
+        [26,7], [29,5], [31,6], [32,12], [33,13], [35,19], [36,16], [37,26],
+        [38,20], [40,21]
+    ];
+
+    function pinText(pin) {
+        const item = gpioPins.find(function(p) { return String(p[1]) === String(pin); });
+        return item ? "P" + item[0] + " / GPIO" + item[1] : "GPIO" + pin;
+    }
+
+    function fillPins(value) {
+        const select = $("#node-input-pin");
+        select.empty();
+
+        gpioPins.forEach(function(p) {
+            $("<option></option>")
+                .val(String(p[1]))
+                .text("Physical " + p[0] + " — BCM GPIO" + p[1])
+                .appendTo(select);
+        });
+
+        select.val(String(value));
+    }
+
+    RED.nodes.registerType("gpiod in", {
+        category: "Raspberry Pi",
+        color: "#c6dbef",
+        defaults: {
+            name: {value:""},
+            pin: {value:"17", required:true},
+            bias: {value:"up", required:true},
+            bounce: {value:"25", required:true, validate:RED.validators.number()}
+        },
+        inputs: 0,
+        outputs: 1,
+        icon: "font-awesome/fa-sign-in",
+        label: function() {
+            return this.name || pinText(this.pin) + " in";
+        },
+        oneditprepare: function() {
+            fillPins(this.pin);
+        }
+    });
+
+    RED.nodes.registerType("gpiod out", {
+        category: "Raspberry Pi",
+        color: "#c6dbef",
+        defaults: {
+            name: {value:""},
+            pin: {value:"17", required:true},
+            initial: {value:"0", required:true}
+        },
+        inputs: 1,
+        outputs: 0,
+        icon: "font-awesome/fa-sign-out",
+        align: "right",
+        label: function() {
+            return this.name || pinText(this.pin) + " out";
+        },
+        oneditprepare: function() {
+            fillPins(this.pin);
+        }
+    });
+})();
+</script>
+
+<script type="text/html" data-template-name="gpiod in">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name">
+    </div>
+    <div class="form-row">
+        <label for="node-input-pin">GPIO pin</label>
+        <select id="node-input-pin" style="width:70%"></select>
+    </div>
+    <div class="form-row">
+        <label for="node-input-bias">Pull</label>
+        <select id="node-input-bias">
+            <option value="up">pull-up</option>
+            <option value="down">pull-down</option>
+            <option value="disabled">disabled</option>
+            <option value="as-is">as-is</option>
+        </select>
+    </div>
+    <div class="form-row">
+        <label for="node-input-bounce">Debounce ms</label>
+        <input type="number" id="node-input-bounce" min="0" max="10000">
+    </div>
+</script>
+
+<script type="text/html" data-template-name="gpiod out">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name">
+    </div>
+    <div class="form-row">
+        <label for="node-input-pin">GPIO pin</label>
+        <select id="node-input-pin" style="width:70%"></select>
+    </div>
+    <div class="form-row">
+        <label for="node-input-initial">Initial</label>
+        <select id="node-input-initial">
+            <option value="0">LOW</option>
+            <option value="1">HIGH</option>
+        </select>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="gpiod in">
+    <p>Digital GPIO input for Raspberry Pi Zero 2 W on DietPi/Debian Trixie using libgpiod.</p>
+    <p>The editor shows both the physical 40-pin header number and the BCM GPIO number. Internally libgpiod always uses BCM GPIO.</p>
+    <p>Outputs <code>msg.payload</code> as 0 or 1 and <code>msg.topic</code> as <code>gpio/BCM</code>.</p>
+</script>
+
+<script type="text/html" data-help-name="gpiod out">
+    <p>Digital GPIO output for Raspberry Pi Zero 2 W on DietPi/Debian Trixie using libgpiod.</p>
+    <p>The editor shows both the physical 40-pin header number and the BCM GPIO number. Internally libgpiod always uses BCM GPIO.</p>
+    <p>Accepts 0/1, true/false and on/off in <code>msg.payload</code>. After a helper recovery the output returns to its configured Initial value.</p>
+</script>
